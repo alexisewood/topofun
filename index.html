@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Interactive Topo Map</title>
+<style>
+  body { margin: 0; }
+  .map-container {
+    position: relative;
+    width: fit-content;
+  }
+
+  .base-map {
+    display: block;
+    width: 100%;
+  }
+
+  .svg-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none; /* Makes SVG transparent to clicks */
+  }
+
+  /* Make contour lines highlightable */
+  .contour-line {
+    stroke: transparent;
+    stroke-width: 2;
+    pointer-events: stroke; /* Allow hover to register */
+    transition: 0.2s;
+  }
+
+  .contour-line:hover {
+    stroke: orange;
+    stroke-width: 4;
+  }
+
+  /* Tooltip */
+  #tooltip {
+    position: absolute;
+    padding: 6px 10px;
+    background: white;
+    border: 1px solid #333;
+    border-radius: 4px;
+    pointer-events: none;
+    display: none;
+    font-size: 14px;
+  }
+
+  /* Modal popup for images */
+  #modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+  }
+
+  #modal-content {
+    background: white;
+    padding: 20px;
+    max-width: 80%;
+    max-height: 80%;
+    overflow: auto;
+    border-radius: 10px;
+  }
+
+  #modal img { width: 100%; height: auto; }
+</style>
+</head>
+
+<body>
+
+<div class="map-container">
+  <img src="topo.png" class="base-map">
+
+  <div id="svg-holder" class="svg-overlay"></div>
+</div>
+
+<div id="tooltip"></div>
+
+<div id="modal" onclick="closeModal()">
+  <div id="modal-content"></div>
+</div>
+
+<script>
+/* Load SVG overlay */
+fetch("contours.svg")
+  .then(res => res.text())
+  .then(svg => {
+    document.getElementById("svg-holder").innerHTML = svg;
+
+    // attach event listeners to contour lines
+    document.querySelectorAll(".contour-line").forEach(line => {
+      line.addEventListener("mousemove", showTooltip);
+      line.addEventListener("mouseleave", hideTooltip);
+    });
+
+    // attach listeners to markers
+    document.querySelectorAll(".marker").forEach(marker => {
+      marker.addEventListener("click", openMarkerPopup);
+    });
+  });
+
+/* Tooltip functions */
+function showTooltip(e) {
+  const info = e.target.dataset.info;
+  const tip = document.getElementById("tooltip");
+  if (!info) return;
+
+  tip.style.left = (e.pageX + 10) + "px";
+  tip.style.top = (e.pageY + 10) + "px";
+  tip.innerHTML = info;
+  tip.style.display = "block";
+}
+
+function hideTooltip() {
+  document.getElementById("tooltip").style.display = "none";
+}
+
+/* Modal popup for markers */
+function openMarkerPopup(e) {
+  const modal = document.getElementById("modal");
+  const content = document.getElementById("modal-content");
+
+  content.innerHTML = `
+    <img src="${e.target.dataset.img}">
+    <p>${e.target.dataset.text}</p>
+  `;
+  modal.style.display = "flex";
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
